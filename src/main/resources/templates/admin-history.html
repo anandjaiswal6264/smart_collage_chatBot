@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat History - Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <button class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <nav class="admin-navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Admin Panel</span>
+        </div>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-comments"></i> Chat</a>
+            <a href="/faq"><i class="fas fa-question-circle"></i> FAQ</a>
+            <a href="/admin"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/faqs"><i class="fas fa-database"></i> Manage FAQs</a>
+            <a href="/admin/history" class="active"><i class="fas fa-history"></i> Chat History</a>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <h1 class="page-title"><i class="fas fa-history"></i> Chat History</h1>
+
+        <!-- Filter -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="historySearch" placeholder="Search messages..." oninput="filterHistory()">
+            </div>
+            <select id="resolvedFilter" onchange="filterHistory()">
+                <option value="">All Status</option>
+                <option value="true">Resolved</option>
+                <option value="false">Unresolved</option>
+            </select>
+        </div>
+
+        <!-- History Table -->
+        <div class="table-container">
+            <table class="data-table" id="historyTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Session</th>
+                        <th>User Message</th>
+                        <th>Bot Response</th>
+                        <th>Category</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="chat : ${history}" 
+                        th:data-resolved="${chat.isResolved}">
+                        <td th:text="${chat.id}">1</td>
+                        <td class="session-cell" th:text="${#strings.abbreviate(chat.sessionId, 12)}">sess</td>
+                        <td class="message-cell" th:text="${#strings.abbreviate(chat.userMessage, 50)}">Message</td>
+                        <td class="message-cell" th:text="${#strings.abbreviate(chat.botResponse, 60)}">Response</td>
+                        <td><span class="badge" th:text="${chat.matchedCategory}">Cat</span></td>
+                        <td>
+                            <span class="confidence-badge" 
+                                  th:classappend="${chat.confidenceScore >= 0.7 ? 'high' : (chat.confidenceScore >= 0.3 ? 'medium' : 'low')}"
+                                  th:text="${chat.confidenceScore != null ? #numbers.formatDecimal(chat.confidenceScore * 100, 1, 0) + '%' : 'N/A'}">
+                            </span>
+                        </td>
+                        <td>
+                            <span th:class="${chat.isResolved ? 'status-active' : 'status-inactive'}" 
+                                  th:text="${chat.isResolved ? '✓ Resolved' : '✗ Unresolved'}">Status</span>
+                        </td>
+                        <td class="time-cell" th:text="${#temporals.format(chat.timestamp, 'dd MMM HH:mm')}">Time</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(history)}" class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>No chat history yet. Start chatting to see records here!</p>
+        </div>
+    </div>
+
+    <script>
+        function filterHistory() {
+            const search = document.getElementById('historySearch').value.toLowerCase();
+            const resolved = document.getElementById('resolvedFilter').value;
+            document.querySelectorAll('#historyTable tbody tr').forEach(row => {
+                const text = row.textContent.toLowerCase();
+                const rowResolved = row.dataset.resolved;
+                const matchesSearch = text.includes(search);
+                const matchesFilter = !resolved || rowResolved === resolved;
+                row.style.display = matchesSearch && matchesFilter ? '' : 'none';
+            });
+        }
+
+        // Dark mode
+        const darkToggle = document.getElementById('darkModeToggle');
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            darkToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        }
+        darkToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            darkToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+    </script>
+</body>
+</html>

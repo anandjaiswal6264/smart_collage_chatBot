@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Smart College Chatbot</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <button class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <!-- Admin Navigation -->
+    <nav class="admin-navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Admin Panel</span>
+        </div>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-comments"></i> Chat</a>
+            <a href="/faq"><i class="fas fa-question-circle"></i> FAQ</a>
+            <a href="/admin" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/faqs"><i class="fas fa-database"></i> Manage FAQs</a>
+            <a href="/admin/history"><i class="fas fa-history"></i> Chat History</a>
+        </div>
+    </nav>
+
+    <!-- Dashboard Content -->
+    <div class="admin-container">
+        <h1 class="page-title"><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h1>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-comments"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${stats.totalChats}">0</h3>
+                    <p>Total Chats</p>
+                </div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-database"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${stats.totalFAQs}">0</h3>
+                    <p>Total FAQs</p>
+                </div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-icon"><i class="fas fa-folder"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${stats.activeCategories}">0</h3>
+                    <p>Categories</p>
+                </div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${stats.unresolvedQueries}">0</h3>
+                    <p>Unresolved</p>
+                </div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${#numbers.formatDecimal(stats.avgConfidence * 100, 1, 0) + '%'}">0%</h3>
+                    <p>Avg Confidence</p>
+                </div>
+            </div>
+            <div class="stat-card teal">
+                <div class="stat-icon"><i class="fas fa-star"></i></div>
+                <div class="stat-info">
+                    <h3 th:text="${stats.avgRating > 0 ? #numbers.formatDecimal(stats.avgRating, 1, 1) + '/5' : 'N/A'}">N/A</h3>
+                    <p>Avg Rating</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+            <!-- Category Distribution -->
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-pie"></i> Query Distribution by Category</h3>
+                <div class="chart-content" id="categoryChart">
+                    <div th:if="${stats.categoryDistribution != null and !stats.categoryDistribution.isEmpty()}">
+                        <div th:each="entry : ${stats.categoryDistribution}" class="bar-item">
+                            <div class="bar-label" th:text="${entry.key}">Category</div>
+                            <div class="bar-wrapper">
+                                <div class="bar-fill" th:style="'width:' + ${entry.value * 100 / stats.totalChats} + '%'">
+                                    <span th:text="${entry.value}">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p th:if="${stats.categoryDistribution == null or stats.categoryDistribution.isEmpty()}" class="no-data">
+                        No data yet. Start chatting to see statistics!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Top FAQs -->
+            <div class="chart-card">
+                <h3><i class="fas fa-fire"></i> Most Asked Questions</h3>
+                <div class="top-faqs-list">
+                    <div th:if="${stats.topFAQs != null and !stats.topFAQs.isEmpty()}">
+                        <div th:each="faq,iter : ${stats.topFAQs}" class="top-faq-item">
+                            <span class="faq-rank" th:text="${iter.index + 1}">#</span>
+                            <div class="faq-info">
+                                <p class="faq-question-text" th:text="${faq.question}">Question</p>
+                                <span class="faq-hit-count">
+                                    <i class="fas fa-eye"></i> <span th:text="${faq.hitCount}">0</span> hits
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p th:if="${stats.topFAQs == null or stats.topFAQs.isEmpty()}" class="no-data">
+                        No FAQ data yet.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+            <div class="action-buttons">
+                <a href="/admin/faqs" class="action-btn">
+                    <i class="fas fa-plus-circle"></i> Add New FAQ
+                </a>
+                <a href="/admin/history" class="action-btn">
+                    <i class="fas fa-history"></i> View Chat History
+                </a>
+                <a href="/" class="action-btn">
+                    <i class="fas fa-robot"></i> Test Chatbot
+                </a>
+                <a href="/faq" class="action-btn">
+                    <i class="fas fa-question-circle"></i> View FAQ Page
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode toggle
+        const darkToggle = document.getElementById('darkModeToggle');
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            darkToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        }
+        darkToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            darkToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+    </script>
+</body>
+</html>

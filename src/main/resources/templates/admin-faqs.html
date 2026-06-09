@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage FAQs - Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <button class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <nav class="admin-navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Admin Panel</span>
+        </div>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-comments"></i> Chat</a>
+            <a href="/faq"><i class="fas fa-question-circle"></i> FAQ</a>
+            <a href="/admin"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="/admin/faqs" class="active"><i class="fas fa-database"></i> Manage FAQs</a>
+            <a href="/admin/history"><i class="fas fa-history"></i> Chat History</a>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <div class="page-header">
+            <h1 class="page-title"><i class="fas fa-database"></i> Manage FAQs</h1>
+            <button class="btn-primary" onclick="openAddModal()">
+                <i class="fas fa-plus"></i> Add New FAQ
+            </button>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search FAQs..." oninput="filterTable()">
+            </div>
+            <select id="categoryFilter" onchange="filterTable()">
+                <option value="">All Categories</option>
+                <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"></option>
+            </select>
+        </div>
+
+        <!-- FAQ Table -->
+        <div class="table-container">
+            <table class="data-table" id="faqTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Category</th>
+                        <th>Question</th>
+                        <th>Keywords</th>
+                        <th>Hits</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="faq : ${faqs}" th:data-category="${faq.category}">
+                        <td th:text="${faq.id}">1</td>
+                        <td><span class="badge" th:text="${faq.category}">Category</span></td>
+                        <td class="question-cell" th:text="${faq.question}">Question</td>
+                        <td class="keywords-cell" th:text="${faq.keywords}">keywords</td>
+                        <td th:text="${faq.hitCount}">0</td>
+                        <td th:text="${faq.priorityScore}">0</td>
+                        <td>
+                            <span th:class="${faq.isActive ? 'status-active' : 'status-inactive'}" 
+                                  th:text="${faq.isActive ? 'Active' : 'Inactive'}">Active</span>
+                        </td>
+                        <td class="actions-cell">
+                            <button class="btn-edit" th:onclick="'editFAQ(' + ${faq.id} + ')'" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-delete" th:onclick="'deleteFAQ(' + ${faq.id} + ')'" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="faqModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle"><i class="fas fa-plus-circle"></i> Add New FAQ</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="faqForm" onsubmit="saveFAQ(event)">
+                <input type="hidden" id="faqId">
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select id="faqCategory" required>
+                        <option value="">Select Category</option>
+                        <option value="About">About</option>
+                        <option value="Admissions">Admissions</option>
+                        <option value="Courses">Courses</option>
+                        <option value="Fees">Fees</option>
+                        <option value="Scholarships">Scholarships</option>
+                        <option value="Placements">Placements</option>
+                        <option value="Hostel">Hostel</option>
+                        <option value="Facilities">Facilities</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Contact">Contact</option>
+                        <option value="Exams">Exams</option>
+                        <option value="Faculty">Faculty</option>
+                        <option value="Events">Events</option>
+                        <option value="Timings">Timings</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Question *</label>
+                    <input type="text" id="faqQuestion" required placeholder="Enter the question">
+                </div>
+                <div class="form-group">
+                    <label>Answer *</label>
+                    <textarea id="faqAnswer" rows="6" required placeholder="Enter the answer"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Keywords (comma-separated)</label>
+                    <input type="text" id="faqKeywords" placeholder="keyword1, keyword2, keyword3">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Priority Score</label>
+                        <input type="number" id="faqPriority" value="5" min="0" max="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="faqActive">
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Save FAQ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Open Add Modal
+        function openAddModal() {
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle"></i> Add New FAQ';
+            document.getElementById('faqForm').reset();
+            document.getElementById('faqId').value = '';
+            document.getElementById('faqModal').style.display = 'flex';
+        }
+
+        // Close Modal
+        function closeModal() {
+            document.getElementById('faqModal').style.display = 'none';
+        }
+
+        // Edit FAQ
+        async function editFAQ(id) {
+            try {
+                const res = await fetch('/admin/api/faqs');
+                const faqs = await res.json();
+                const faq = faqs.find(f => f.id === id);
+                if (faq) {
+                    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit"></i> Edit FAQ';
+                    document.getElementById('faqId').value = faq.id;
+                    document.getElementById('faqCategory').value = faq.category;
+                    document.getElementById('faqQuestion').value = faq.question;
+                    document.getElementById('faqAnswer').value = faq.answer;
+                    document.getElementById('faqKeywords').value = faq.keywords || '';
+                    document.getElementById('faqPriority').value = faq.priorityScore || 0;
+                    document.getElementById('faqActive').value = faq.isActive ? 'true' : 'false';
+                    document.getElementById('faqModal').style.display = 'flex';
+                }
+            } catch (err) {
+                alert('Error loading FAQ data');
+            }
+        }
+
+        // Save FAQ
+        async function saveFAQ(event) {
+            event.preventDefault();
+            const id = document.getElementById('faqId').value;
+            const data = {
+                category: document.getElementById('faqCategory').value,
+                question: document.getElementById('faqQuestion').value,
+                answer: document.getElementById('faqAnswer').value,
+                keywords: document.getElementById('faqKeywords').value,
+                priorityScore: parseInt(document.getElementById('faqPriority').value),
+                isActive: document.getElementById('faqActive').value === 'true'
+            };
+
+            try {
+                const url = id ? `/admin/api/faqs/${id}` : '/admin/api/faqs';
+                const method = id ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    closeModal();
+                    location.reload();
+                } else {
+                    alert('Error saving FAQ');
+                }
+            } catch (err) {
+                alert('Error saving FAQ');
+            }
+        }
+
+        // Delete FAQ
+        async function deleteFAQ(id) {
+            if (!confirm('Are you sure you want to delete this FAQ?')) return;
+            try {
+                const res = await fetch(`/admin/api/faqs/${id}`, { method: 'DELETE' });
+                if (res.ok) location.reload();
+            } catch (err) {
+                alert('Error deleting FAQ');
+            }
+        }
+
+        // Filter table
+        function filterTable() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            document.querySelectorAll('#faqTable tbody tr').forEach(row => {
+                const text = row.textContent.toLowerCase();
+                const rowCategory = row.dataset.category;
+                const matchesSearch = text.includes(search);
+                const matchesCategory = !category || rowCategory === category;
+                row.style.display = matchesSearch && matchesCategory ? '' : 'none';
+            });
+        }
+
+        // Dark mode
+        const darkToggle = document.getElementById('darkModeToggle');
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            darkToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        }
+        darkToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            darkToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+    </script>
+</body>
+</html>

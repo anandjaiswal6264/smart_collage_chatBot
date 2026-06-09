@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ - Smart College Chatbot</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <button class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Smart College Chatbot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-comments"></i> Chat</a>
+            <a href="/faq" class="active"><i class="fas fa-question-circle"></i> FAQ</a>
+            <a href="/admin"><i class="fas fa-cog"></i> Admin</a>
+        </div>
+    </nav>
+
+    <div class="faq-container">
+        <div class="faq-header">
+            <h1><i class="fas fa-question-circle"></i> Frequently Asked Questions</h1>
+            <p>Find quick answers to common questions about our college</p>
+            <div class="faq-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="faqSearch" placeholder="Search FAQs..." oninput="filterFAQs()">
+            </div>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="faq-categories">
+            <button class="faq-cat-btn active" onclick="filterByCategory('all', this)">All</button>
+            <th:block th:each="category : ${categories}">
+                <button class="faq-cat-btn" th:text="${category}" 
+                        th:onclick="'filterByCategory(\'' + ${category} + '\', this)'"></button>
+            </th:block>
+        </div>
+
+        <!-- FAQ Accordion -->
+        <div class="faq-list" id="faqList">
+            <th:block th:each="entry : ${faqsByCategory}">
+                <div class="faq-category-section" th:data-category="${entry.key}">
+                    <h2 class="faq-category-title">
+                        <i class="fas fa-folder-open"></i>
+                        <span th:text="${entry.key}"></span>
+                    </h2>
+                    <div th:each="faq : ${entry.value}" class="faq-item" th:data-category="${faq.category}">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            <span th:text="${faq.question}"></span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="faq-answer">
+                            <div th:utext="${faq.answer}"></div>
+                            <div class="faq-actions">
+                                <a href="/" class="ask-bot-btn" 
+                                   th:onclick="'localStorage.setItem(\'pendingQuestion\', \'' + ${faq.question} + '\'); return true;'">
+                                    <i class="fas fa-robot"></i> Ask Bot
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+
+    <script>
+        // FAQ Toggle
+        function toggleFAQ(element) {
+            const item = element.parentElement;
+            const isActive = item.classList.contains('active');
+            
+            // Close all
+            document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+            
+            // Open clicked if it wasn't active
+            if (!isActive) {
+                item.classList.add('active');
+            }
+        }
+
+        // Filter by category
+        function filterByCategory(category, btn) {
+            document.querySelectorAll('.faq-cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.querySelectorAll('.faq-category-section').forEach(section => {
+                if (category === 'all' || section.dataset.category === category) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+        }
+
+        // Search FAQs
+        function filterFAQs() {
+            const query = document.getElementById('faqSearch').value.toLowerCase();
+            document.querySelectorAll('.faq-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(query) ? 'block' : 'none';
+            });
+        }
+
+        // Dark mode
+        const darkToggle = document.getElementById('darkModeToggle');
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            darkToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        }
+        darkToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            darkToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+    </script>
+</body>
+</html>
